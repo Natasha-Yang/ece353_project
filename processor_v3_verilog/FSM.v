@@ -104,8 +104,9 @@ R2Sel, R2Ld, MemIn
 		// Vector extension control signals: default OFF in every state.
 		// The vector datapath is in place (Nov 30); the states that drive
 		// these signals for VLOAD / VSTORE / VADD are added with the
-		// control unit (Dec 7). MemIn = 000 and R2Sel = 0 keep the scalar
-		// datapath behaving exactly as before.
+		// control unit (Dec 7). R2Sel = 0 keeps R2 loading from the RF as
+		// before. MemIn only matters when MemWrite = 1, so the only scalar
+		// state that sets it is c3_store (MemIn = 100 selects R1).
 		X1Load = 0;
 		X2Load = 0;
 		VRFWrite = 0;
@@ -360,6 +361,7 @@ R2Sel, R2Ld, MemIn
 				end
 			c3_store: 	//control = 19'b0001000000000000000;
 				begin
+					MemIn = 3'b100;		// memory write data = R1
 					PCwrite = 0;
 					AddrSel = 0;
 					MemRead = 0;

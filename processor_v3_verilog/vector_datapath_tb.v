@@ -55,8 +55,8 @@ register_8bit	R2(
 
 // ---------------------------- MemIn mux ------------------------------ //
 mux5to1_8bit	MemIn_mux(
-	.data0x(R1wire),.data1x(X1[31:24]),.data2x(X1[23:16]),
-	.data3x(X1[15:8]),.data4x(X1[7:0]),
+	.data0x(X1[31:24]),.data1x(X1[23:16]),.data2x(X1[15:8]),
+	.data3x(X1[7:0]),.data4x(R1wire),
 	.sel(MemIn),.result(MemDataIn)
 );
 
@@ -140,10 +140,10 @@ begin
 	// decode: X1 <- Vx, R2 <- K register
 	clear_ctrl; X1Load = 1; R2Ld = 1; step;
 	// four memory writes: MEM[R2] <- X1 element i, R2 <- R2 + 1
+	clear_ctrl; MemWrite = 1; MemIn = 3'b000; R2Sel = 1; R2Ld = 1; step;
 	clear_ctrl; MemWrite = 1; MemIn = 3'b001; R2Sel = 1; R2Ld = 1; step;
 	clear_ctrl; MemWrite = 1; MemIn = 3'b010; R2Sel = 1; R2Ld = 1; step;
 	clear_ctrl; MemWrite = 1; MemIn = 3'b011; R2Sel = 1; R2Ld = 1; step;
-	clear_ctrl; MemWrite = 1; MemIn = 3'b100; R2Sel = 1; R2Ld = 1; step;
 	clear_ctrl;
 end
 endtask
@@ -224,8 +224,8 @@ initial begin
 
 	// ---- Test 4: scalar STORE path still selects R1 ------------------
 	$display("--- Test 4: scalar path ---");
-	clear_ctrl; #1;
-	check({24'b0, MemDataIn}, 32'h5A, "MemIn=000 passes R1");
+	clear_ctrl; MemIn = 3'b100; #1;
+	check({24'b0, MemDataIn}, 32'h5A, "MemIn=100 passes R1");
 
 	// ---- summary -----------------------------------------------------
 	if (errors == 0) $display("=== ALL TESTS PASSED ===");

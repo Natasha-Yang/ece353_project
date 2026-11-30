@@ -52,11 +52,11 @@ This follows the handout's figure (the red region) plus the R2 incrementer detai
 
 
   Memory write data (MemIn mux)          R2 address register
-  000 -> R1 (scalar STORE)               R2Sel=0 -> RF data2 (K register)
-  001 -> X1[31:24] (element 0)           R2Sel=1 -> R2 + 1
-  010 -> X1[23:16] (element 1)           loads when R1R2Load | R2Ld
-  011 -> X1[15:8]  (element 2)
-  100 -> X1[7:0]   (element 3)
+  000 -> X1[31:24] (element 0)           R2Sel=0 -> RF data2 (K register)
+  001 -> X1[23:16] (element 1)           R2Sel=1 -> R2 + 1
+  010 -> X1[15:8]  (element 2)           loads when R1R2Load | R2Ld
+  011 -> X1[7:0]   (element 3)
+  100 -> R1 (scalar STORE)
 ```
 
 ### New control signals
@@ -69,7 +69,7 @@ This follows the handout's figure (the red region) plus the R2 incrementer detai
 | `VoutSel` | 1 | `0`: T registers take the adder outputs (VADD). `1`: they take the memory byte (VLOAD). |
 | `R2Sel` | 1 | `0`: R2 input is RF `data2` (original behaviour). `1`: R2 input is `R2 + 1`. |
 | `R2Ld` | 1 | Load R2 on its own (R2 still also loads with `R1R2Load`) |
-| `MemIn` | 3 | Memory write data: R1, or one byte of X1 (see the diagram above) |
+| `MemIn` | 3 | Memory write data: `000`–`011` select X1 element 0–3, `100` selects R1. This is the input order in the handout's figure. |
 
 ### Design decisions
 
@@ -78,7 +78,8 @@ This follows the handout's figure (the red region) plus the R2 incrementer detai
 - **Register numbers come straight from IR.** `IR[7:6]` gives the first operand and destination (`vreg1`, `vregw`), and `IR[5:4]` gives the second (`vreg2`). This is the same field layout as the scalar instructions.
 - **R2 enable is `R1R2Load | R2Ld`.** The existing decode cycle (`c2`) keeps loading R2 exactly as before, and the vector states can then increment R2 alone.
 - **Address wrap-around for free.** `R2 + 1` is an 8-bit add, so `0xFF + 1 = 0x00`, which is the `MOD 256` the ISA asks for.
-- **Scalar instructions are unaffected.** The FSM drives every new signal to 0 (`MemIn = 000` selects R1, `R2Sel = 0` selects RF `data2`), so the processor behaves exactly as it did on Nov 23.
+- **MemIn order follows the handout.** The four X1 bytes are on inputs `000`–`011` and R1 is on `100`, as in the handout's figure. So the scalar STORE state (`c3_store`) now sets `MemIn = 100`.
+- **Scalar instructions are unaffected.** The FSM drives every new signal to 0 by default (`R2Sel = 0` selects RF `data2`). MemIn's default of `000` puts X1 element 0 on the memory data input, but that only matters when `MemWrite = 1`, and the one scalar state that writes memory (`c3_store`) sets `MemIn = 100` to select R1. The processor therefore behaves exactly as it did on Nov 23.
 
 ## 4. What changed, file by file
 
@@ -99,7 +100,7 @@ All files are in [processor_v3_verilog/](processor_v3_verilog/).
 | File | Change |
 |---|---|
 | [multicycle.v](processor_v3_verilog/multicycle.v) | Adds the `VectorUnit` instance, the `MemIn` mux in front of memory `data`, and the `R2Sel` mux with the `+1` adder. R2's enable becomes `R1R2Load \| R2Ld`. Adds wires for all new signals. |
-| [FSM.v](processor_v3_verilog/FSM.v) | Adds 11 new control outputs. They default to 0 at the top of the output `always` block, so no existing state changes. |
+| [FSM.v](processor_v3_verilog/FSM.v) | Adds 11 new control outputs. They default to 0 at the top of the output `always` block. The one change to an existing state is that `c3_store` sets `MemIn = 100` so that STORE still writes R1. |
 | [compile.do](processor_v3_verilog/compile.do) | Compiles the three new modules |
 | [multicycle.qsf](processor_v3_verilog/multicycle.qsf) | Adds the three new modules to the Quartus project |
 | [wave.do](processor_v3_verilog/wave.do) | Adds a "Vector datapath" group: R2, memory write data, X1, X2, T0–T3, V0–V3 |
@@ -134,10 +135,10 @@ These are the control sequences the testbench applies, and they are the plan for
 | Cycle | Signals |
 |---|---|
 | c2 | `R1R2Load=1, X1Load=1` (R2 ← K[B], X1 ← V[A]) |
-| c3 | `MemWrite=1, AddrSel=0, MemIn=001, R2Sel=1, R2Ld=1` |
-| c4 | same as c3, with `MemIn=010` |
-| c5 | same as c3, with `MemIn=011` |
-| c6 | same as c3, with `MemIn=100` |
+| c3 | `MemWrite=1, AddrSel=0, MemIn=000, R2Sel=1, R2Ld=1` |
+| c4 | same as c3, with `MemIn=001` |
+| c5 | same as c3, with `MemIn=010` |
+| c6 | same as c3, with `MemIn=011` |
 
 **Why reading and incrementing in the same cycle works.** The memory is clocked on the **inverted** clock, so it latches the address (and any write data) at the falling edge in the middle of the cycle. R2 changes only at the next rising edge. Each cycle therefore uses the old R2 value for its memory access, and then R2 moves on to the next address.
 
@@ -153,7 +154,7 @@ Until the FSM exists, [vector_datapath_tb.v](processor_v3_verilog/vector_datapat
 | Handout example | `VLOAD V0,(0x10)` → `05060708`; R2 ends at `0x14`; `VLOAD V1,(0x14)` → `01020304`; `VADD V0,V1` → `06080A0C`; `VSTORE V0,(0x10)` writes 6, 8, 10, 12; neighbouring memory is unchanged |
 | Overflow and wrap | `VLOAD` from `0xFE` reads `FE, FF, 00, 01`; `FF807F00 + 02800100 = 01008000` (a single 32-bit add would give `02008000`); `VSTORE` to `0xFE` wraps correctly |
 | Same register twice | `VADD V1,V1` → `02040608`; other registers are unchanged |
-| Scalar path | `MemIn=000` passes R1, so a normal STORE is unaffected |
+| Scalar path | `MemIn=100` passes R1, so a normal STORE is unaffected |
 
 **To run it:** open ModelSim, `cd` into `processor_v3_verilog`, then enter `do vector_sim.do`. Every line should print `PASS`, followed by `=== ALL TESTS PASSED ===`. No `.mif` file is needed.
 

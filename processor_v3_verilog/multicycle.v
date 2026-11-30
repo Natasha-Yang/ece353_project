@@ -135,13 +135,14 @@ VectorUnit	VU(
 	.v0(vreg0),.v1(vreg1),.v2(vreg2),.v3(vreg3)
 );
 
-// MemIn mux: what gets written to memory
-//   000 = R1 (scalar STORE, original behaviour)
-//   001 = X1 element 0 [31:24], 010 = element 1 [23:16]
-//   011 = X1 element 2 [15:8],  100 = element 3 [7:0]
+// MemIn mux: what gets written to memory (input order as in the
+// handout's datapath figure)
+//   000 = X1 element 0 [31:24], 001 = element 1 [23:16]
+//   010 = X1 element 2 [15:8],  011 = element 3 [7:0]
+//   100 = R1 (scalar STORE, original behaviour)
 mux5to1_8bit		MemIn_mux(
-	.data0x(R1wire),.data1x(X1wire[31:24]),.data2x(X1wire[23:16]),
-	.data3x(X1wire[15:8]),.data4x(X1wire[7:0]),
+	.data0x(X1wire[31:24]),.data1x(X1wire[23:16]),.data2x(X1wire[15:8]),
+	.data3x(X1wire[7:0]),.data4x(R1wire),
 	.sel(MemIn),.result(MemDataIn)
 );
 
