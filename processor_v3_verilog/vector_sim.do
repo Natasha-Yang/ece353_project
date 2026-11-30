@@ -1,5 +1,4 @@
-# Nov 30: simulate the vector datapath on its own (no .mif needed)
-# In ModelSim:  cd to processor_v3_verilog, then   do vector_sim.do
+# Vector datapath testbench: do vector_sim.do
 vlib work
 
 vlog -vlog01compat -work work register_8bit.v

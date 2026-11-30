@@ -1,8 +1,7 @@
 // synopsys translate_off
 `timescale 1 ps / 1 ps
 // synopsys translate_on
-// 32-bit edge-triggered register with write enable and asynchronous clear.
-// Used for the temporary vector registers X1 and X2.
+// 32-bit register (X1, X2)
 module register_32bit (
 	aclr,
 	clock,

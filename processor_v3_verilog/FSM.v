@@ -25,7 +25,6 @@ PCwrite, AddrSel, MemRead,
 MemWrite, IRload, R1Sel, MDRload,
 R1R2Load, ALU1, ALU2, ALUop,
 ALUOutWrite, RFWrite, RegIn, FlagWrite,//, state
-// vector extension control signals
 X1Load, X2Load, VRFWrite,
 T0Ld, T1Ld, T2Ld, T3Ld, VoutSel,
 R2Sel, R2Ld, MemIn
@@ -101,12 +100,7 @@ R2Sel, R2Ld, MemIn
 	// sets the control sequences based upon the current state and instruction
 	always @(*)
 	begin
-		// Vector extension control signals: default OFF in every state.
-		// The vector datapath is in place (Nov 30); the states that drive
-		// these signals for VLOAD / VSTORE / VADD are added with the
-		// control unit (Dec 7). R2Sel = 0 keeps R2 loading from the RF as
-		// before. MemIn only matters when MemWrite = 1, so the only scalar
-		// state that sets it is c3_store (MemIn = 100 selects R1).
+		// vector control signals default to 0
 		X1Load = 0;
 		X2Load = 0;
 		VRFWrite = 0;

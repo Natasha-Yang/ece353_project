@@ -54,16 +54,14 @@ wire	Nwire, Zwire;
 reg		N, Z;
 reg	[15:0] counter; // 16 bit counter
 
-// ---------------- Vector extension wires (Nov 30) ----------------- //
-// control signals (driven by FSM)
-wire	X1Load, X2Load, VRFWrite;		// load X1 / X2, write VRF
-wire	T0Ld, T1Ld, T2Ld, T3Ld;			// load T0..T3
-wire	VoutSel;						// T input: 0 = adders, 1 = memory
-wire	R2Sel, R2Ld;					// R2 input: 0 = RF data2, 1 = R2+1
-wire	[2:0] MemIn;					// memory write data select
-// datapath wires
-wire	[7:0] R2inc, R2in;				// R2 + 1, R2 register input
-wire	[7:0] MemDataIn;				// data written to memory
+// vector extension
+wire	X1Load, X2Load, VRFWrite;
+wire	T0Ld, T1Ld, T2Ld, T3Ld;
+wire	VoutSel;
+wire	R2Sel, R2Ld;
+wire	[2:0] MemIn;
+wire	[7:0] R2inc, R2in;
+wire	[7:0] MemDataIn;
 wire	[31:0] X1wire, X2wire, VRFDatawire;
 wire	[7:0] T0wire, T1wire, T2wire, T3wire;
 wire	[31:0] vreg0, vreg1, vreg2, vreg3;
@@ -111,7 +109,6 @@ FSM		Control(
 	.IRload(IRLoad),.R1Sel(R1Sel),.MDRload(MDRLoad),.R1R2Load(R1R2Load),
 	.ALU1(ALU1),.ALUOutWrite(ALUOutWrite),.RFWrite(RFWrite),.RegIn(RegIn),
 	.FlagWrite(FlagWrite),.ALU2(ALU2),.ALUop(ALUOp),
-	// vector extension control signals
 	.X1Load(X1Load),.X2Load(X2Load),.VRFWrite(VRFWrite),
 	.T0Ld(T0Ld),.T1Ld(T1Ld),.T2Ld(T2Ld),.T3Ld(T3Ld),.VoutSel(VoutSel),
 	.R2Sel(R2Sel),.R2Ld(R2Ld),.MemIn(MemIn)
@@ -122,8 +119,6 @@ memory	DataMem(
 	.address(AddrWire),.data(MemDataIn),.q(MEMwire)
 );
 
-// --------------------- Vector datapath (Nov 30) ------------------- //
-// vreg1 / vregw = IR[7:6] (X1 / destination), vreg2 = IR[5:4] (X2)
 VectorUnit	VU(
 	.clock(clock),.reset(reset),
 	.vreg1(IR[7:6]),.vreg2(IR[5:4]),.vregw(IR[7:6]),
@@ -135,19 +130,15 @@ VectorUnit	VU(
 	.v0(vreg0),.v1(vreg1),.v2(vreg2),.v3(vreg3)
 );
 
-// MemIn mux: what gets written to memory (input order as in the
-// handout's datapath figure)
-//   000 = X1 element 0 [31:24], 001 = element 1 [23:16]
-//   010 = X1 element 2 [15:8],  011 = element 3 [7:0]
-//   100 = R1 (scalar STORE, original behaviour)
+// MemIn: 000-011 = X1 element 0-3, 100 = R1
 mux5to1_8bit		MemIn_mux(
 	.data0x(X1wire[31:24]),.data1x(X1wire[23:16]),.data2x(X1wire[15:8]),
 	.data3x(X1wire[7:0]),.data4x(R1wire),
 	.sel(MemIn),.result(MemDataIn)
 );
 
-// R2 incrementer: R2 can load RF data2 (original) or its own value + 1
-assign	R2inc = R2wire + 8'd1;		// wraps mod 256 as the ISA requires
+// R2Sel: 0 = RF data2, 1 = R2 + 1
+assign	R2inc = R2wire + 8'd1;
 
 mux2to1_8bit		R2Sel_mux(
 	.data0x(RFout2wire),.data1x(R2inc),
@@ -186,7 +177,6 @@ register_8bit	R1(
 	.data(RFout1wire),.q(R1wire)
 );
 
-// R2 loads with R1 in decode (R1R2Load) as before, or alone via R2Ld
 register_8bit	R2(
 	.clock(clock),.aclr(reset),.enable(R1R2Load | R2Ld),
 	.data(R2in),.q(R2wire)
