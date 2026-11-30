@@ -24,7 +24,11 @@ N, Z,
 PCwrite, AddrSel, MemRead,
 MemWrite, IRload, R1Sel, MDRload,
 R1R2Load, ALU1, ALU2, ALUop,
-ALUOutWrite, RFWrite, RegIn, FlagWrite//, state
+ALUOutWrite, RFWrite, RegIn, FlagWrite,//, state
+// vector extension control signals
+X1Load, X2Load, VRFWrite,
+T0Ld, T1Ld, T2Ld, T3Ld, VoutSel,
+R2Sel, R2Ld, MemIn
 );
 	input	[7:0] instr; // 8 bit instruction
 	input	N, Z;
@@ -32,12 +36,18 @@ ALUOutWrite, RFWrite, RegIn, FlagWrite//, state
 	output	PCwrite, AddrSel, MemRead, MemWrite, IRload, R1Sel, MDRload;
 	output	R1R2Load, ALU1, ALUOutWrite, RFWrite, RegIn, FlagWrite;
 	output	[2:0] ALU2, ALUop;
+	output	X1Load, X2Load, VRFWrite, T0Ld, T1Ld, T2Ld, T3Ld, VoutSel;
+	output	R2Sel, R2Ld;
+	output	[2:0] MemIn;
 	//output	[3:0] state;
 	
 	reg [3:0]	state;
 	reg	PCwrite, AddrSel, MemRead, MemWrite, IRload, R1Sel, MDRload;
 	reg	R1R2Load, ALU1, ALUOutWrite, RFWrite, RegIn, FlagWrite;
 	reg	[2:0] ALU2, ALUop;
+	reg	X1Load, X2Load, VRFWrite, T0Ld, T1Ld, T2Ld, T3Ld, VoutSel;
+	reg	R2Sel, R2Ld;
+	reg	[2:0] MemIn;
 	
 	
 	// state constants (note: asn = add/sub/nand, asnsh = add/sub/nand/shift)
@@ -91,6 +101,23 @@ ALUOutWrite, RFWrite, RegIn, FlagWrite//, state
 	// sets the control sequences based upon the current state and instruction
 	always @(*)
 	begin
+		// Vector extension control signals: default OFF in every state.
+		// The vector datapath is in place (Nov 30); the states that drive
+		// these signals for VLOAD / VSTORE / VADD are added with the
+		// control unit (Dec 7). MemIn = 000 and R2Sel = 0 keep the scalar
+		// datapath behaving exactly as before.
+		X1Load = 0;
+		X2Load = 0;
+		VRFWrite = 0;
+		T0Ld = 0;
+		T1Ld = 0;
+		T2Ld = 0;
+		T3Ld = 0;
+		VoutSel = 0;
+		R2Sel = 0;
+		R2Ld = 0;
+		MemIn = 3'b000;
+
 		case (state)
 			reset_s, c3_stop:	//control = 19'b0000000000000000000;
 				begin // turn datapath signals off

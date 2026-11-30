@@ -107,6 +107,9 @@ set_global_assignment -name VERILOG_FILE RF.v
 set_global_assignment -name VERILOG_FILE extend.v
 set_global_assignment -name VERILOG_FILE HEX.v
 set_global_assignment -name VERILOG_FILE FSM.v
+set_global_assignment -name VERILOG_FILE register_32bit.v
+set_global_assignment -name VERILOG_FILE VRF.v
+set_global_assignment -name VERILOG_FILE VectorUnit.v
 set_global_assignment -name BDF_FILE memory.bdf
 set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
 set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85

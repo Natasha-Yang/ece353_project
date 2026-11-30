@@ -24,6 +24,19 @@ add wave -noupdate /multicycle_tb/HEX4
 add wave -noupdate /multicycle_tb/HEX5
 add wave -noupdate /multicycle_tb/HEX6
 add wave -noupdate /multicycle_tb/HEX7
+add wave -noupdate -divider {Vector datapath}
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/R2wire
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/MemDataIn
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/X1wire
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/X2wire
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/T0wire
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/T1wire
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/T2wire
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/T3wire
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/vreg0
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/vreg1
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/vreg2
+add wave -noupdate -radix hexadecimal /multicycle_tb/DUT/vreg3
 TreeUpdate [SetDefaultTree]
 WaveRestoreCursors {{Cursor 1} {2500 ns} 0}
 configure wave -namecolwidth 227
